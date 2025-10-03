@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AviaCash - Aviator Clone</title>
+    
+    <style>
+        /* [পূর্বের CSS স্টাইলগুলি] */
+        html, body {
+            touch-action: manipulation;
+            overflow-x: hidden;
+            height: 100%;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: white;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-bottom: 0; 
+        }
+
+        /* স্প্ল্যাশ স্ক্রিন স্টাইল - ফিক্সড */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #1a1a1a; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; z-index: 100;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+        #splash-text { 
+            font-size: 38px; font-weight: bold; color: #ff0000; margin-bottom: 20px; 
+            animation: pulse-text 1s infinite alternate, move-splash 2s ease-in-out infinite;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+        /* নতুন স্প্ল্যাশ স্ক্রিন টেক্সট অ্যানিমেশন */
+        @keyframes move-splash {
+            0% { transform: translateY(0);
+            }
+            50% { transform: translateY(-10px);
+            }
+            100% { transform: translateY(0);
+            }
+        }
+        @keyframes pulse-text {
+            0% { transform: scale(1);
+            opacity: 0.8; }
+            100% { transform: scale(1.05); opacity: 1;
+            }
+        }
+        #loading-bar { width: 150px;
+            height: 4px; background-color: #333; border-radius: 2px; overflow: hidden; }
+        #loading-progress { 
+            height: 100%;
+            width: 0%; background-color: #00ff00; 
+            animation: load 0.5s forwards; 
+        }
+        @keyframes load { 0% { width: 0%;
+            } 100% { width: 100%; } }
+        
+        /* প্রধান কন্টেইনার */
+        #app-container {
+            width: 100%;
+            box-sizing: border-box;
+            flex-grow: 1;
+            display: flex; 
+            flex-direction: column;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        .partition { 
+            display: none;
+            padding: 0 10px; 
+            width: 100%; 
+            box-sizing: border-box; 
+            flex-direction: column; 
+            flex-grow: 1; 
+            padding-bottom: 10px;
+        }
+
+        /* টপ নেভিগেশন/হেডার */
+        #top-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background-color: #1a1a1a;
+            box-sizing: border-box;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        #top-header .logo { font-size: 20px; font-weight: bold; color: #ff0000;
+        }
+        #balance-display {
+            display: flex;
+            align-items: center;
+            background-color: #333;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        #balance-display span { margin-right: 5px; color: #00ff00; font-weight: bold;
+        }
+        #fab-icon {
+            background-color: transparent;
+            color: #ffc107;
+            border: none;
+            font-size: 22px;
+            margin-right: 10px; 
+            line-height: 1;
+            cursor: pointer;
+        }
+        #account-menu-icon {
+            color: #fff;
+            font-size: 24px;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+        #fab-menu, #account-menu-dropdown {
+            position: absolute;
+            top: 45px;
+            background-color: #333;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 51;
+            overflow: hidden;
+            min-width: 150px;
+        }
+        #fab-menu { right: 55px;
+        } 
+        #account-menu-dropdown { right: 15px;
+        }
+        .menu-option {
+            padding: 10px;
+            text-align: right;
+            cursor: pointer;
+            font-size: 14px;
+            color: white;
+            border-bottom: 1px solid #444;
+        }
+        .menu-option:last-child { border-bottom: none;
+        }
+        .menu-option:hover { background-color: #555;
+        }
+
+
+        /* লগইন/আইডি ক্রিয়েশন পেজ ফিক্স: মোবাইল ফ্রেন্ডলি */
+        #login-partition { align-items: center;
+            justify-content: center; }
+        #login-form {
+            background-color: #1e1e1e;
+            padding: 30px; border-radius: 10px; width: 100%; max-width: 350px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            min-height: 40vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-top: 50px; 
+        }
+        #login-form h2 { color: #00ff00;
+            border-bottom: 2px solid #555; padding-bottom: 10px; margin-bottom: 20px;}
+        #login-form input {
+            width: 100%;
+            padding: 15px; margin-bottom: 20px; box-sizing: border-box; 
+            border: 2px solid #ffc107; border-radius: 8px; color: white; background-color: #333;
+            font-size: 18px; text-align: center;
+            font-weight: bold;
+        }
+        .login-button-group {
+             display: flex;
+            gap: 10px; margin-top: 15px;
+        }
+        #login-form button {
+            background-color: #ff0000;
+            color: white; 
+            font-weight: bold; padding: 15px;
+            font-size: 18px; border: none; border-radius: 8px; width: 100%; cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #login-form .register-btn { background-color: #008000;
+        }
+        .hidden-field { display: none !important;
+        }
+
+        /* গেম এরিয়া */
+        #game-partition { padding-top: 10px;
+            flex-grow: 1; display: block; } 
+        #game-area { width: 100%; height: 300px;
+            background-color: #333333; border-radius: 5px; margin: 10px 0; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="%23444444" d="M0 0h100v100H0z"/><path fill="%23555555" d="M0 50 L50 0 L100 50 L50 100 z" opacity="0.1"/></svg>');
+        }
+        
+        /* প্লেন অ্যানিমেশন কন্টেইনার */
+        #plane-container {
+             position: absolute;
+             width: 50px; /* প্লেনের প্রস্থ */
+             height: 50px;
+             /* প্লেনের উচ্চতা */
+             bottom: 5%;
+             /* শুরু নিচের দিকে */
+             left: 5%;
+             /* শুরু বাম দিকে */
+             transition: transform 0.1s linear;
+             /* দ্রুত অ্যানিমেশন */
+             display: none;
+             /* ডিফল্টভাবে লুকানো */
+             transform-origin: center;
+        }
+        /* প্লেন (একটি সিম্পল SVG আইকন বা টেক্সট) */
+        #plane-icon {
+            font-size: 30px;
+            color: #ffc107; /* হলুদ প্লেন */
+            transform: rotate(-45deg);
+            /* প্লেনকে উপরের দিকে বাঁকানো */
+            display: block;
+        }
+        /* অ্যানিমেশন চলাকালীন প্লেন মুভমেন্ট */
+        .flying {
+             animation: takeOff 0.1s linear forwards;
+            display: block !important;
+        }
+        /* গেম চলাকালীন মাল্টিপ্লায়ার স্টাইল */
+        #multiplier-text.running {
+            font-size: 60px;
+            font-weight: 900; color: #00ff00; 
+            animation: pulse-mult 0.5s infinite alternate;
+        }
+        @keyframes pulse-mult {
+            0% { text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            }
+            100% { text-shadow: 0 0 15px rgba(0, 255, 0, 1);
+            }
+        }
+
+        /* নতুন স্টাইল: নেক্সট রাউন্ডের জন্য অপেক্ষার সময় */
+        #multiplier-text.waiting {
+            font-size: 45px;
+            /* ফন্ট সাইজ একটু ছোট */
+            font-weight: 800;
+            color: #ff0000; /* লাল রঙ */
+            animation: text-pulse 1s infinite alternate;
+            /* নতুন অ্যানিমেশন */
+            text-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+        }
+        /* নতুন অ্যানিমেশন: টেক্সট পালস */
+        @keyframes text-pulse {
+            0% { transform: scale(1);
+            opacity: 0.9; }
+            100% { transform: scale(1.05); opacity: 1;
+            }
+        }
+
+        #multiplier-text.crashed {
+            font-size: 60px;
+            font-weight: 900; color: #ff0000;
+            animation: none;
+        }
+
+        /* প্লেন ওড়া শুরু হওয়ার অ্যানিমেশন */
+        @keyframes takeOff {
+            0% { transform: translate(0, 0) scale(1);
+            opacity: 1; }
+            100% { transform: translate(var(--plane-x), var(--plane-y)) scale(var(--plane-scale));
+            opacity: 1; }
+        }
+        
+        /* গেম স্ট্যাটাস */
+        #game-status { position: absolute;
+            bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 14px; color: #ccc;
+        }
+        #history-bar { display: flex; overflow-x: auto; white-space: nowrap; padding: 5px 0;
+            gap: 5px; background-color: #121212; margin-bottom: 5px; 
+            /* নিশ্চিত করা যে এটি উপরে থাকবে এবং ক্র্যাশ হিস্টরি দেখাবে */
+            order: -1; 
+        }
+        .multiplier-chip { padding: 3px 8px;
+            border-radius: 15px; font-size: 12px; font-weight: bold; color: white; min-width: 45px; text-align: center;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3); }
+        .m-low { background-color: #444444;
+            color: #ccc; } 
+        .m-med { background-color: #388e3c;
+        } 
+        .m-high { background-color: #d32f2f;
+        } 
+
+
+        /* বেটিং এরিয়া - ফিক্সড */
+        #betting-area {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px; 
+            margin-top: 10px;
+            flex-wrap: nowrap; 
+        }
+        .bet-card {
+            background-color: #1a1a1a;
+            padding: 10px;
+            border-radius: 8px;
+            width: calc(50% - 4px); 
+            min-width: 150px;
+            box-sizing: border-box;
+            border: 1px solid #333;
+        }
+
+        /* ছোট স্ক্রিনের জন্য বেটিং কার্ড ফিক্স: পাশাপাশি থাকবে */
+        @media (max-width: 500px) {
+            #betting-area {
+                gap: 5px;
+            }
+            .bet-card {
+                width: calc(50% - 2.5px);
+                padding: 8px; 
+                min-width: unset; 
+            }
+            .bet-tabs { margin-bottom: 5px;
+            }
+        }
+        
+        .bet-tabs { display: flex;
+            margin-bottom: 10px; background-color: #333; border-radius: 5px; }
+        .bet-tab { flex-grow: 1; text-align: center;
+            padding: 6px 0; cursor: pointer; font-size: 13px; font-weight: bold; color: #888;
+        }
+        .bet-tab.active { color: white; background-color: #555; border-radius: 5px;
+        }
+        .bet-input-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+        }
+        .bet-amount-control { width: 100%; display: flex; justify-content: space-between; align-items: center;
+        }
+        .bet-amount-control input { width: 70px; padding: 5px; font-size: 14px; text-align: center;
+            background-color: #333; color: white; border: 1px solid #555; border-radius: 5px;
+        }
+        .bet-amount-control button { padding: 5px 12px; font-size: 14px; font-weight: bold; background-color: #555;
+            color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .quick-bet-buttons { display: flex;
+            gap: 5px; width: 100%; }
+        .quick-bet-buttons button { flex-grow: 1; padding: 6px 0;
+            font-size: 13px; font-weight: bold; background-color: #3d3d3d; color: #00ff00; border: none; border-radius: 5px; cursor: pointer;
+        }
+
+        .place-bet-btn { padding: 12px 0; font-size: 16px; width: 100%; font-weight: bold;
+            background-color: #008000; color: white; border: none; border-radius: 5px; transition: background-color 0.2s; cursor: pointer;
+        }
+        .cashout-indicator-btn { padding: 12px 0; font-size: 16px; width: 100%; font-weight: bold;
+            background-color: #cc0000; color: white; border: none; border-radius: 5px; display: none; cursor: pointer;
+        }
+        .auto-settings-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 5px;
+            font-size: 13px; background-color: #333; border-radius: 5px; }
+        .auto-settings-row input { width: 40px;
+            padding: 3px; background-color: #1a1a1a; color: white; border: 1px solid #555; border-radius: 3px; text-align: center;
+        }
+        
+        
+        /* অন্যান্য পেজের UI */
+        #deposit-form-partition, #withdraw-form-partition, #account-partition, #admin-partition { 
+            align-items: center;
+            padding-top: 10px;
+            justify-content: flex-start; 
+        }
+        
+        #deposit-page, #withdraw-page, #account-page, #admin-panel {
+             background-color: #1e1e1e;
+             padding: 20px; border-radius: 10px; margin-top: 15px; 
+             width: 100%; max-width: 400px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+             box-sizing: border-box;
+             margin-bottom: 10px; 
+        }
+        
+        /* ফর্ম ইনপুট স্টাইল (সকল পেজের জন্য) */
+        #deposit-page input, #withdraw-page input, #withdraw-page select, #account-page input, #admin-panel input {
+            width: 100%;
+            padding: 12px; margin-bottom: 15px; box-sizing: border-box; 
+            border: 1px solid #555; border-radius: 5px; color: white; background-color: #333;
+            font-size: 16px;
+        }
+        
+        /* ফর্ম বাটন স্টাইল (সকল পেজের জন্য) */
+        #deposit-page button, #withdraw-page button, #account-page button, #admin-panel button.login-btn, #admin-panel button.save-btn {
+            background-color: #008000;
+            color: white; 
+            font-weight: bold; padding: 12px;
+            font-size: 16px; border: none; border-radius: 5px; width: 100%; cursor: pointer;
+            margin-top: 5px;
+            transition: background-color 0.2s;
+        }
+        
+        /* ডিপোজিট ইনফো কার্ড */
+        #deposit-info-card {
+            background-color: #333;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        #deposit-info-card p {
+            margin: 5px 0;
+        }
+
+        .back-button { 
+            background-color: #555;
+            color: white; 
+            padding: 10px; margin-top: 0; 
+            width: 100%; max-width: 400px; 
+            border: none; border-radius: 5px; cursor: pointer;
+        }
+
+        /* Account Page Specifics */
+        .current-info-display {
+             background-color: #333;
+             padding: 10px; border-radius: 5px; margin-bottom: 10px;
+             font-size: 14px;
+        }
+        #account-page label {
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #ccc;
+        }
+        #account-page button[onclick="logoutUser()"] {
+            background-color: #d32f2f !important;
+        }
+        
+        /* Admin Panel Specific Styles (নতুন) */
+        /* --- NEW Admin Panel Tabs Style --- */
+        #admin-panel .tab-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #333;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .admin-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: #888;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .admin-tab.active {
+            color: #ffc107;
+            border-bottom-color: #ffc107;
+        }
+        .admin-tab-content {
+            display: none;
+            padding-top: 10px;
+        }
+        .admin-tab-content.active {
+            display: block;
+        }
+        /* --- END NEW Admin Panel Tabs Style --- */
+        #admin-dashboard h4 {
+            color: #00ff00;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+            margin-top: 20px;
+        }
+        .admin-data-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .admin-data-card {
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 5px solid #ffc107; /* Pending Color */
+            font-size: 14px;
+        }
+        .admin-data-card p { margin: 3px 0;
+        }
+        .admin-data-card input {
+            padding: 8px;
+            font-size: 13px;
+            margin-bottom: 0;
+            margin-top: 5px;
+        }
+        .deposit-card { border-left-color: #008000;
+        }
+        .withdraw-card { border-left-color: #d32f2f;
+        }
+        .user-card { border-left-color: #ffc107;
+        }
+        .user-card button { margin-top: 5px !important;
+        }
+
+        /* --- নতুন স্টাইল: ক্যাশ আউটের পর উজ্জ্বল টেক্সট (গেম উইন) --- */
+        .won-text-effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 30px;
+            font-weight: 900;
+            color: #ffc107;
+            /* হলুদ বা অন্য উজ্জ্বল রঙ */
+            text-shadow: 0 0 20px rgba(255, 193, 7, 0.8), 0 0 10px rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            animation: flash-and-fade 1.5s ease-out forwards;
+            pointer-events: none; /* যাতে গেম এরিয়ার কোনো ক্লিক ব্লক না করে */
+            z-index: 50;
+        }
+
+        @keyframes flash-and-fade {
+            0% { opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8); }
+            30% { opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1); }
+            100% { opacity: 0;
+            transform: translate(-50%, -50%) scale(1.5); }
+        }
+
+        /* ক্যাশ আউট বাটনে জেতার পরিমাণ দেখানোর জন্য স্টাইল */
+        .place-bet-btn.win {
+            background-color: #ffc107 !important;
+            color: black !important;
+            animation: pulse-win 0.5s infinite alternate;
+        }
+
+        @keyframes pulse-win {
+            0% { box-shadow: 0 0 5px #ffc107;
+            }
+            100% { box-shadow: 0 0 15px #ffc107;
+            }
+        }
+
+        /* --- নতুন স্টাইল: সাধারণ নোটিফিকেশন টোস্ট --- */
+        #notification-container {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 95%;
+            max-width: 400px;
+            pointer-events: none;
+        }
+        .toast-notification {
+            background-color: #333;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease-in-out;
+            font-size: 14px;
+            border-left: 5px solid;
+            pointer-events: auto;
+        }
+        .toast-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast-notification.success { border-color: #00ff00; background-color: #1e3a24;
+        }
+        .toast-notification.error { border-color: #ff0000; background-color: #3a1e1e;
+        }
+        .toast-notification.warning { border-color: #ffc107; background-color: #3a321e;
+        }
+
+    </style>
+</head>
+<body>
+    
+    <div id="splash-screen">
+        <div id="splash-text">AviaCash</div>
+        <div id="loading-bar">
+            <div id="loading-progress"></div> 
+        </div>
+    </div>
+
+    <div id="notification-container"></div>
+    
+    <div id="app-container">
+        
+        <div id="login-partition" class="partition">
+           
+            <div id="login-form">
+                <h2 id="login-form-title">LOGIN / REGISTER</h2>
+                <p id="login-message" style="margin-bottom: 20px; font-size: 14px; color: #ccc;">Welcome!
+                    Please login or register to continue.</p>
+                
+                <input type="text" placeholder="Enter Your Name" id="user-name-input" class="hidden-field"> 
+                <input type="number" placeholder="Enter BD Phone Number" id="phone-number-input">
+                <input type="password" placeholder="Set Login Password" id="login-password-input">
+             
+                
+                <div class="login-button-group">
+                    <button class="register-btn" onclick="toggleLoginMode('register')">Register</button>
+                    <button onclick="loginUser()">Login</button>
+                </div>
+                
+     
+                <p style="margin-top: 15px; font-size: 13px; color: #888;">
+                    **New User?** Click Register.
+                    **Existing?** Click Login.
+                </p>
+            </div>
+        </div>
+
+
+        <div id="top-header" style="display: none;">
+            <div class="logo">AviaCash <span id="current-user-info" style="font-size: 12px; color: #ffc107;"></span></div>
+            
+            <div style="display: flex; align-items: center; position: relative;">
+                <div 
+                    id="balance-display">
+                    <span id="user-balance">0.00</span> BDT
+                    <button id="fab-icon" onclick="toggleFabMenu()">+</button>
+                </div>
+                <button id="account-menu-icon" onclick="toggleAccountMenu()">☰</button>
+            </div>
+
+          
+            <div id="fab-menu"> 
+                <div class="menu-option" onclick="showPartition('deposit-form'); toggleFabMenu();">Deposit</div>
+                <div class="menu-option" onclick="showPartition('withdraw-form'); toggleFabMenu();">Withdraw</div>
+            </div>
+            
+            <div id="account-menu-dropdown">
+                 <div class="menu-option" onclick="showPartition('account');
+                    toggleAccountMenu();">My Account</div>
+                 <div class="menu-option" onclick="showPartition('admin');
+                    toggleAccountMenu();">Admin Panel</div>
+                 <div class="menu-option" onclick="logoutUser();
+                    toggleAccountMenu();">Logout</div>
+            </div>
+        </div>
+
+        <div id="game-partition" class="partition">
+            <div id="history-bar"> </div>
+
+            <div id="game-area">
+                <div id="plane-container">
+                    <span id="plane-icon">🚀</span> </div>
+    
+                <span id="multiplier-text">1.00X</span>
+                <p id="game-status">Loading Game...</p>
+            </div>
+
+            <div id="betting-area"> 
+                <div class="bet-card" id="bet-card-1" data-mode="bet" data-bet="0" data-target="0" data-is-cashed-out="false">
+                    <div 
+                        class="bet-tabs" onclick="toggleBetTab(event, 1)">
+                        <span class="bet-tab active" data-tab="bet">Bet</span>
+                        <span class="bet-tab" data-tab="auto">Auto</span>
+                    </div>
+
+                    <div class="bet-input-row">
+    
+                        <div class="bet-amount-control">
+                            <button onclick="changeBetAmount(1, -10)">-</button>
+                            <input type="number" value="10" min="10" id="bet-input-1" oninput="setBetAmount(1, this.value)">
+               
+                            <button onclick="changeBetAmount(1, 10)">+</button>
+                        </div>
+                        <div class="quick-bet-buttons">
+                            <button onclick="setBetAmount(1, 100)">100</button>
+      
+                            <button onclick="setBetAmount(1, 500)">500</button>
+                        </div>
+                    </div>
+                    
+            
+                    <button class="place-bet-btn" onclick="placeBet(1)" id="place-bet-btn-1">Bet 10.00 BDT</button>
+                    <button class="cashout-indicator-btn" onclick="cashOut(1)" id="cashout-btn-1">Cash Out 0.00 BDT</button>
+
+                    <div class="auto-settings-row" id="auto-settings-1" style="display:none;">
+                        <label>Auto Cash Out:</label>
+            
+                        <input type="number" value="1.50" step="0.01" min="1.00" id="auto-target-1">X
+                    </div>
+                </div>
+                
+                <div class="bet-card" id="bet-card-2" data-mode="bet" data-bet="0" data-target="0" data-is-cashed-out="false">
+         
+                    <div class="bet-tabs" onclick="toggleBetTab(event, 2)">
+                        <span class="bet-tab active" data-tab="bet">Bet</span>
+                        <span class="bet-tab" data-tab="auto">Auto</span>
+                    </div>
+
+             
+                    <div class="bet-input-row">
+                        <div class="bet-amount-control">
+                            <button onclick="changeBetAmount(2, -10)">-</button>
+                            <input type="number" value="10" min="10" id="bet-input-2" oninput="setBetAmount(2, this.value)">
+   
+                            <button onclick="changeBetAmount(2, 10)">+</button>
+                        </div>
+                        <div class="quick-bet-buttons">
+                        
+                            <button onclick="setBetAmount(2, 100)">100</button>
+                            <button onclick="setBetAmount(2, 500)">500</button>
+                        </div>
+                    </div>
+                    
+ 
+                    <button class="place-bet-btn" onclick="placeBet(2)" id="place-bet-btn-2">Bet 10.00 BDT</button>
+                    <button class="cashout-indicator-btn" onclick="cashOut(2)" id="cashout-btn-2">Cash Out 0.00 BDT</button>
+
+                    <div class="auto-settings-row" id="auto-settings-2" style="display:none;">
+                        <label>Auto Cash 
+                            Out:</label>
+                        <input type="number" value="1.50" step="0.01" min="1.00" id="auto-target-2">X
+                    </div>
+                </div>
+            </div>
+            
+           
+            <div id="bottom-bet-info" style="display: flex; justify-content: space-between; padding: 10px 0; margin-top: 10px;
+                font-size: 13px;">
+                <p id="total-active-bets">All Bets: 0</p>
+                <p>Total win BDT: <span style="color: #00ff00;">0.00</span></p>
+            </div>
+        </div>
+
+        
+        <div id="deposit-form-partition" class="partition">
+            <div id="deposit-page">
+        
+                <h2>Deposit <span style="color: #00ff00;">(Bkash/Nagad)</span></h2>
+                 
+                 <div id="deposit-info-card">
+                    <p style="color: white;
+                        font-weight: bold; margin-bottom: 10px;">Step 1: Send Money to</p>
+                    <p style="font-size: 20px;">
+                        <span id="deposit-number-display" style="font-weight: bold;
+                            color: #ffc107;">01772848369</span>
+                        <br>
+                        <span style="font-size: 12px;
+                            color: #888;">(Long press to copy number)</span>
+                    </p>
+                 </div>
+
+                <input type="number" placeholder="Enter Amount (Minimum 100 BDT)" id="deposit-amount-input">
+                <input type="text" placeholder="Enter Your Transaction ID (TxID)" id="deposit-txid-input">
+            
+                <button onclick="submitDepositRequest()">Submit Deposit Request</button>
+            </div>
+             <button class="back-button" onclick="showPartition('game')">← Back to Game</button>
+        </div>
+
+        <div id="withdraw-form-partition" class="partition">
+            <div id="withdraw-page">
+                <h2>Withdrawal <span style="color: #ff0000;">Request</span></h2>
+             
+                
+                <select id="withdraw-method-select">
+                    <option value="Bkash">Bkash</option>
+                    <option value="Nagad">Nagad</option>
+                </select>
+                <input type="number" placeholder="Your Account Number (Bkash/Nagad)" 
+                    id="withdraw-account-number-input">
+                <input type="number" placeholder="Amount (Minimum 500 BDT)" id="withdraw-amount-input">
+                <input type="password" placeholder="Transaction Password (4+ Digits)" id="withdraw-password-input">
+                <p class="password-info" id="password-info-text" style="font-size: 13px;
+                    margin-top: -10px; margin-bottom: 15px;"></p>
+                <button onclick="submitWithdrawRequest()">Submit Withdraw Request</button>
+            </div>
+            <button class="back-button" onclick="showPartition('game')">← Back to Game</button>
+        </div>
+
+        <div id="admin-partition" class="partition"> 
+            <div id="admin-panel">
+                <h2>Admin Panel Access</h2>
+                <div id="admin-login">
+                    <input type="password" placeholder="Admin Password" id="admin-pass-input">
+                    <button class="login-btn" onclick="adminLogin()">Login</button>
+                </div>
+                
+                <div id="admin-dashboard" style="display:none;">
+                    <h3>Welcome Admin!</h3>
+                    <p style="color: #ccc; font-size: 14px;">Manage users, deposits, and withdrawals.</p>
+                    
+                    <div class="tab-header" onclick="handleAdminTabClick(event)">
+                        <span class="admin-tab active" data-tab-name="users">Users</span>
+                        <span class="admin-tab" data-tab-name="deposits">Deposits</span>
+                        <span class="admin-tab" data-tab-name="withdraws">Withdrawals</span>
+                        <span class="admin-tab" data-tab-name="settings">Settings</span>
+                    </div>
+
+                    <div id="admin-tab-users" class="admin-tab-content active">
+                        <h4>All Users</h4>
+                        <div id="admin-users-list" class="admin-data-section">
+                            </div>
+                    </div>
+
+                    <div id="admin-tab-deposits" class="admin-tab-content">
+                        <h4>Deposit Requests (Pending/History)</h4>
+                        <div id="admin-deposit-requests" class="admin-data-section">
+                            </div>
+                    </div>
+
+                    <div id="admin-tab-withdraws" class="admin-tab-content">
+                        <h4>Withdraw Requests (Pending/History)</h4>
+                        <div id="admin-withdraw-requests" class="admin-data-section">
+                            </div>
+                    </div>
+
+                    <div id="admin-tab-settings" class="admin-tab-content">
+                        <h4>Settings:</h4>
+                        <div id="admin-settings-section"> 
+                            <label style="font-size: 14px; display: block; margin-bottom: 5px;">Default Deposit/Withdraw Number:</label>
+                            <input type="text" id="admin-withdraw-no" placeholder="Save Permanent Number">
+                            <button class="save-btn" style="background-color: #ffc107; color: black;" onclick="saveAdminSettings()">Save Settings</button>
+                        </div>
+                    </div>
+
+                    <hr style="border-color: #333; margin: 15px 0;"> 
+                    <button style="background-color: #d32f2f;" onclick="adminLogout()">Logout</button> 
+                </div> 
+            </div>
+            <button class="back-button" onclick="showPartition('account')">← Back to My Account</button>
+        </div>
+
+        <div id="account-partition" class="partition">
+            <div id="account-page">
+                <h2>My Account & Settings</h2>
+                <div class="current-info-display">Logged in as: <strong><span id="acc-user-name"></span></strong></div>
+                <div class="current-info-display">Phone Number: <strong><span id="acc-user-phone"></span></strong></div>
+                <div class="current-info-display">Current Balance: <strong><span id="acc-user-balance"></span> BDT</strong></div>
+                <hr style="border-color: #333; margin: 15px 0;">
+                <h4>Change Name / Login Password</h4>
+                <label for="acc-name-input">New Name:</label> 
+                <input type="text" placeholder="Enter New Name" id="acc-name-input"> 
+                <label for="acc-login-pass-input">New Login Password (Optional):</label> 
+                <input type="password" placeholder="New Login Password (Leave blank to keep old)" id="acc-login-pass-input"> 
+                <button onclick="saveProfileDetails()">Save Profile Details</button> 
+                <hr style="border-color: #333;
+                    margin: 20px 0;"> 
+                <h4>Set / Change Transaction Password</h4> 
+                <label for="acc-tpass-old-input">Old Transaction Password (Required for change):</label> 
+                <input type="password" placeholder="Enter Old Password" id="acc-tpass-old-input"> 
+                <p class="error-message" id="tpass-error-message" style="color: #ff0000;
+                    font-size: 12px; margin-top: -10px; margin-bottom: 10px;"></p> 
+                <label for="acc-tpass-new-input">New Transaction Password (4+ Digits):</label> 
+                <input type="password" placeholder="Enter New Password" id="acc-tpass-new-input"> 
+                <button onclick="changeTransactionPassword()">Set/Change Transaction Password</button> 
+                <hr style="border-color: #333;
+                    margin: 20px 0;"> 
+                <button style="background-color: #d32f2f;" onclick="logoutUser()">Logout</button> 
+            </div> 
+            <button class="back-button" onclick="showPartition('game')">← Back to Game</button> 
+        </div> 
+    </div> 
+    <script> 
+        // --- প্লেন অ্যানিমেশনের জন্য গ্লোবাল ভ্যারিয়েবল --- 
+        let planePosition = { x: 5, y: 5 }; // শতাংশে 
+        // **সুপার সিকিউরিটি কনস্ট্যান্টস** const HARDCODED_ADMIN_PHONE = '01850123456'; 
+        const ADMIN_SECRET_PASSWORD = 'Nokia123456'; 
+        // --- GLOBAL STATE --- 
+        let currentMultiplier = 1.00; 
+        let gameActive = false; 
+        let gameInterval; 
+        let activeBetsCount = 0; 
+        const MIN_BET_AMOUNT = 10; 
+        const MIN_PASS_LENGTH = 4; 
+        const INITIAL_BALANCE = 100.00; 
+        let isBettingPhase = true; 
+        let nextGameTime = 5;
+
+        // --- DATA STRUCTURES (Centralized Storage) --- 
+        let allUsers = JSON.parse(localStorage.getItem('allUsers')) || {}; 
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null; 
+        let savedWithdrawNumber = localStorage.getItem('savedWithdrawNumber') || "01772848369";
+        // CRASH HISTORY: লোড করা হলো, না থাকলে ডিফল্ট বা খালি অ্যারে
+        let multiplierHistory = JSON.parse(localStorage.getItem('multiplierHistory')) || [5.21, 2.30, 1.14, 1.17, 2.09, 1.11]; 
+        multiplierHistory = multiplierHistory.slice(-9); // নিশ্চিত করা হলো যে সর্বোচ্চ ৯টি থাকবে
+
+        let adminLoggedIn = false;
+        // --- ADMIN CENTRAL DATA --- (New) 
+        let depositRequests = JSON.parse(localStorage.getItem('depositRequests')) || []; 
+        let withdrawRequests = JSON.parse(localStorage.getItem('withdrawRequests')) || [];
+        
+        // --- নতুন ফাংশন: অ্যাপের সকল ডেটা Local Storage-এ সেভ করা ---
+        function saveAppState() {
+            localStorage.setItem('allUsers', JSON.stringify(allUsers));
+            
+            if (currentUser) {
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                // সর্বশেষ ব্যবহারকারী যে স্ক্রিনে ছিল, সেটাও সেভ করা 
+                const activePartition = document.querySelector('.partition[style*="flex"]:not(#splash-screen)')?.id || 'game-partition';
+                localStorage.setItem('lastPartition', activePartition);
+            } else {
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('lastPartition');
+            }
+            
+            localStorage.setItem('savedWithdrawNumber', savedWithdrawNumber);
+            
+            // ক্র্যাশ হিস্টোরি-কে সর্বোচ্চ ৯টি রেখে সেভ করা 
+            localStorage.setItem('multiplierHistory', JSON.stringify(multiplierHistory.slice(-9)));
+
+            // এডমিন ডেটাও সেভ করা হলো
+            localStorage.setItem('depositRequests', JSON.stringify(depositRequests));
+            localStorage.setItem('withdrawRequests', JSON.stringify(withdrawRequests));
+
+            // --- নতুন কোড: বেটিং কার্ডের স্টেট সেভ করা ---
+            const betCard1State = {
+                mode: document.getElementById('bet-card-1').dataset.mode,
+                bet: parseFloat(document.getElementById('bet-card-1').dataset.bet),
+                target: parseFloat(document.getElementById('auto-target-1').value),
+                betInput: parseFloat(document.getElementById('bet-input-1').value)
+            };
+            const betCard2State = {
+                mode: document.getElementById('bet-card-2').dataset.mode,
+                bet: parseFloat(document.getElementById('bet-card-2').dataset.bet),
+                target: parseFloat(document.getElementById('auto-target-2').value),
+                betInput: parseFloat(document.getElementById('bet-input-2').value)
+            };
+
+            localStorage.setItem('betCard1State', JSON.stringify(betCard1State));
+            localStorage.setItem('betCard2State', JSON.stringify(betCard2State));
+            // --- নতুন কোড সমাপ্ত ---
+        }
+
+        // --- নতুন ফাংশন: ক্র্যাশ হিস্টোরি (সর্বোচ্চ ৯টি) UI-তে দেখানো ---
+        function updateHistoryBar() {
+            const historyBar = document.getElementById('history-bar');
+            historyBar.innerHTML = ''; // পুরোনো চিপস মুছে ফেলা
+            
+            // নিশ্চিত করা যে অ্যারেতে সর্বোচ্চ ৯টি আইটেম আছে এবং সেভ করা
+            multiplierHistory = multiplierHistory.slice(-9); 
+            saveAppState(); 
+
+            multiplierHistory.forEach(mult => {
+                const chip = document.createElement('div');
+                chip.className = 'multiplier-chip';
+                chip.textContent = `${mult.toFixed(2)}X`;
+                
+                // কালার লজিক: < 2.00X = Gray (m-low), 2.00X-4.99X = Green (m-med), 5.00X+ = Red (m-high)
+                let colorClass = 'm-low'; // < 2.00
+                if (mult >= 5.00) {
+                    colorClass = 'm-high'; // 5.00+ (রেড)
+                } else if (mult >= 2.00) {
+                    colorClass = 'm-med'; // 2.00-4.99 (গ্রিন)
+                }
+                chip.classList.add(colorClass);
+                historyBar.appendChild(chip);
+            });
+            // Barটিকে ডানদিকে স্ক্রল করা যাতে সর্বশেষটি দেখা যায়
+            historyBar.scrollLeft = historyBar.scrollWidth;
+        }
+
+        // --- নতুন ফাংশন: এডমিন প্যানেল ট্যাব সুইচিং লজিক ---
+        function handleAdminTabClick(event) {
+            const tabElement = event.target.closest('.admin-tab');
+            if (!tabElement) return;
+
+            const tabName = tabElement.dataset.tabName;
+
+            // Remove 'active' from all tabs and contents
+            document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.admin-tab-content').forEach(content => content.classList.remove('active'));
+
+            // Add 'active' to the clicked tab and corresponding content
+            tabElement.classList.add('active');
+            document.getElementById(`admin-tab-${tabName}`).classList.add('active');
+            
+            // ensure lists are re-rendered if necessary
+            if (tabName === 'users') {
+                renderAdminUsers();
+            } else if (tabName === 'deposits') {
+                renderAdminDeposits();
+            } else if (tabName === 'withdraws') {
+                renderAdminWithdraws();
+            }
+        }
+
+
+        // --- নতুন সহায়ক ফাংশন: উজ্জ্বল বার্তা দেখানো (গেম উইন) --- 
+        function showWinningMessage(message) { 
+            const gameArea = document.getElementById('game-area');
+            const messageDiv = document.createElement('div'); 
+            messageDiv.className = 'won-text-effect'; 
+            messageDiv.textContent = message; 
+            gameArea.appendChild(messageDiv);
+            // ১.৫ সেকেন্ড পর মেসেজটি মুছে ফেলা 
+            setTimeout(() => { messageDiv.remove(); }, 1500);
+        } 
+        // --- নতুন সহায়ক ফাংশন: সাধারণ নোটিফিকেশন টোস্ট দেখানো (সব alert() এর জন্য) --- 
+        function showNotification(message, type = 'warning', duration = 3000) { 
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div'); 
+            toast.className = `toast-notification ${type}`; 
+            toast.textContent = message; 
+            container.appendChild(toast);
+            // টোস্ট দেখাও 
+            setTimeout(() => { toast.classList.add('show'); }, 10); 
+            // নির্দিষ্ট সময় পর টোস্ট হাইড করো এবং ডোম থেকে মুছে ফেলো 
+            setTimeout(() => { toast.classList.remove('show'); 
+                setTimeout(() => { toast.remove(); }, 300); // CSS transition time 
+            }, duration);
+        } 
+        // --- alert() ফাংশনটিকে নতুন নোটিফিকেশন সিস্টেম দিয়ে ওভাররাইড করা হলো --- 
+        const alert = (message) => { 
+            // মেসেজের বিষয়বস্তু অনুযায়ী নোটিফিকেশন টাইপ ঠিক করা 
+            const msgLower = message.toLowerCase();
+            let type = 'warning'; 
+            if (msgLower.includes('successful') || msgLower.includes('approved') || msgLower.includes('welcome') || msgLower.includes('saved') || msgLower.includes('regis') || msgLower.includes('set')) { 
+                type = 'success';
+            } else if (msgLower.includes('error') || msgLower.includes('failed') || msgLower.includes('wrong') || msgLower.includes('denied') || msgLower.includes('already')) {
+                type = 'error';
+            }
+            showNotification(message, type);
+        };
+
+        // --- CORE UI LOGIC ---
+
+        function showPartition(id) {
+            document.querySelectorAll('.partition').forEach(p => {
+                p.style.display = 'none';
+            });
+            const partition = document.getElementById(id + '-partition');
+            if (partition) {
+                partition.style.display = 'flex';
+                // Local Storage-এ শেষ পার্টিশন সেভ করা (স্টেট রিজুমের জন্য)
+                if (currentUser) {
+                     localStorage.setItem('lastPartition', id + '-partition');
+                     saveAppState(); // সেভ করার জন্য
+                }
+            }
+
+            // যদি গেম স্ক্রিনে যাই, ব্যালেন্স আপডেট
+            if (id === 'game') {
+                updateBalanceDisplay();
+            } else if (id === 'admin') {
+                // এডমিন প্যানেল লোড হলে ডিফল্ট ট্যাব সক্রিয় করা
+                document.getElementById('admin-tab-users').classList.add('active');
+                document.querySelector('.admin-tab[data-tab-name="users"]').classList.add('active');
+            }
+        }
+
+        function toggleFabMenu() {
+            const menu = document.getElementById('fab-menu');
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleAccountMenu() {
+            const menu = document.getElementById('account-menu-dropdown');
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function updateBalanceDisplay() {
+            if (currentUser) {
+                 document.getElementById('user-balance').textContent = currentUser.balance.toFixed(2);
+                 document.getElementById('current-user-info').textContent = ` (${currentUser.name})`;
+            }
+        }
+
+        // --- ACCOUNT/AUTH LOGIC ---
+
+        function toggleLoginMode(mode) {
+            const nameInput = document.getElementById('user-name-input');
+            const title = document.getElementById('login-form-title');
+            const message = document.getElementById('login-message');
+            const registerBtn = document.querySelector('.register-btn');
+            const loginBtn = document.querySelector('.login-button-group button:last-child');
+            
+            if (mode === 'register') {
+                nameInput.classList.remove('hidden-field');
+                title.textContent = 'REGISTER';
+                message.textContent = 'Please enter your details to create a new account.';
+                registerBtn.textContent = 'Switch to Login';
+                registerBtn.onclick = () => toggleLoginMode('login');
+                loginBtn.textContent = 'Register Now';
+                loginBtn.onclick = registerUser;
+            } else { // mode === 'login'
+                nameInput.classList.add('hidden-field');
+                title.textContent = 'LOGIN';
+                message.textContent = 'Welcome! Please login or register to continue.';
+                registerBtn.textContent = 'Register';
+                registerBtn.onclick = () => toggleLoginMode('register');
+                loginBtn.textContent = 'Login';
+                loginBtn.onclick = loginUser;
+            }
+        }
+
+        function registerUser() {
+            const phone = document.getElementById('phone-number-input').value.trim();
+            const password = document.getElementById('login-password-input').value.trim();
+            const name = document.getElementById('user-name-input').value.trim();
+
+            if (!name || name.length < 3) {
+                return alert('Error: Please enter a valid name (min 3 chars).');
+            }
+            if (!phone || phone.length !== 11 || !/^\d+$/.test(phone)) {
+                return alert('Error: Please enter a valid 11-digit phone number.');
+            }
+            if (!password || password.length < 6) {
+                return alert('Error: Password must be at least 6 characters long.');
+            }
+
+            if (allUsers[phone]) {
+                return alert('Error: This phone number is already registered. Please login.');
+            }
+
+            allUsers[phone] = {
+                name: name,
+                phone: phone, // ফোন নম্বর ডেটার মধ্যে সেভ করা হলো
+                password: password,
+                tpassword: null, // Transaction password
+                balance: INITIAL_BALANCE,
+                depositRequests: [],
+                withdrawRequests: [],
+                lastLogin: new Date().toISOString()
+            };
+
+            currentUser = allUsers[phone];
+            alert(`Registration successful! Welcome, ${name}! Your initial balance is ${INITIAL_BALANCE.toFixed(2)} BDT.`);
+            
+            saveAppState(); // Local Storage সেভ করা
+            startApp(); // লগইন/রেজিস্ট্রেশনের পর অ্যাপ শুরু
+        }
+
+        function loginUser() {
+            const phone = document.getElementById('phone-number-input').value.trim();
+            const password = document.getElementById('login-password-input').value.trim();
+
+            if (!phone || phone.length !== 11) {
+                return alert('Error: Please enter a valid phone number.');
+            }
+            if (!password) {
+                return alert('Error: Please enter your password.');
+            }
+
+            const user = allUsers[phone];
+            if (!user || user.password !== password) {
+                return alert('Error: Invalid phone number or password.');
+            }
+
+            currentUser = user;
+            currentUser.lastLogin = new Date().toISOString();
+            alert(`Login successful! Welcome back, ${currentUser.name}!`);
+            
+            saveAppState(); // Local Storage সেভ করা
+            startApp(); // লগইন/রেজিস্ট্রেশনের পর অ্যাপ শুরু
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            adminLoggedIn = false;
+            
+            saveAppState(); // Local Storage সেভ করা
+
+            document.getElementById('top-header').style.display = 'none';
+            document.getElementById('phone-number-input').value = '';
+            document.getElementById('login-password-input').value = '';
+
+            showPartition('login');
+            toggleLoginMode('login'); 
+            alert('Logged out successfully.');
+        }
+
+        function saveProfileDetails() {
+            if (!currentUser) return;
+            const newName = document.getElementById('acc-name-input').value.trim();
+            const newPass = document.getElementById('acc-login-pass-input').value.trim();
+
+            if (newName && newName.length >= 3) {
+                currentUser.name = newName;
+                allUsers[currentUser.phone] = currentUser; 
+                alert('Name updated successfully.');
+            }
+
+            if (newPass) {
+                if (newPass.length < 6) {
+                    return alert('Error: New password must be at least 6 characters long.');
+                }
+                currentUser.password = newPass;
+                allUsers[currentUser.phone] = currentUser; 
+                alert('Login Password updated successfully. Please remember your new password.');
+            }
+            
+            saveAppState(); // Local Storage সেভ করা
+            updateUserInfo();
+        }
+        
+        function changeTransactionPassword() {
+            if (!currentUser) return;
+            const oldPass = document.getElementById('acc-tpass-old-input').value.trim();
+            const newPass = document.getElementById('acc-tpass-new-input').value.trim();
+            const errorMessage = document.getElementById('tpass-error-message');
+            errorMessage.textContent = '';
+
+            if (currentUser.tpassword && currentUser.tpassword !== oldPass) {
+                 errorMessage.textContent = 'Error: Old transaction password is incorrect.';
+                 return alert('Error: Old transaction password is incorrect.');
+            }
+            
+            if (newPass.length < MIN_PASS_LENGTH) {
+                 errorMessage.textContent = `Error: New transaction password must be at least ${MIN_PASS_LENGTH} digits.`;
+                 return alert(`Error: New transaction password must be at least ${MIN_PASS_LENGTH} digits.`);
+            }
+
+            currentUser.tpassword = newPass;
+            allUsers[currentUser.phone] = currentUser;
+            document.getElementById('acc-tpass-old-input').value = '';
+            document.getElementById('acc-tpass-new-input').value = '';
+            
+            saveAppState(); // Local Storage সেভ করা
+            alert('Transaction Password set/changed successfully.');
+        }
+        
+        function updateUserInfo() {
+            if (currentUser) {
+                // ফোন নম্বর ইনপুটের ভ্যালু currentUser.phone দিয়ে সেট করা
+                document.getElementById('phone-number-input').value = currentUser.phone;
+                document.getElementById('user-balance').textContent = currentUser.balance.toFixed(2);
+                document.getElementById('current-user-info').textContent = ` (${currentUser.name})`;
+                
+                document.getElementById('acc-user-name').textContent = currentUser.name;
+                document.getElementById('acc-user-phone').textContent = currentUser.phone;
+                document.getElementById('acc-user-balance').textContent = currentUser.balance.toFixed(2);
+                document.getElementById('acc-name-input').value = currentUser.name;
+            }
+        }
+        
+        // --- GAME CORE LOGIC (PLACEHOLDER & MODIFIED) ---
+
+        // এই ফাংশনটি গেমের মাল্টিপ্লায়ার তৈরি করে
+        function calculateCrashMultiplier() {
+             // 1.00 থেকে 1.10 পর্যন্ত ক্র্যাশের সম্ভাবনা বাড়াতে
+             let chance = Math.random();
+             if (chance < 0.5) return parseFloat((Math.random() * 1.5).toFixed(2)) + 1.00; // 1.00 to 2.50
+             if (chance < 0.8) return parseFloat((Math.random() * 3.0).toFixed(2)) + 2.50; // 2.50 to 5.50
+             return parseFloat((Math.random() * 10).toFixed(2)) + 5.50; // 5.50+
+        }
+        
+        let crashPoint = 1.00; 
+
+        // মডিফায়েড: গেম লুপে currentUser চেক সরানো হয়েছে, যাতে এটি অবিরাম চলে।
+        function runGame() {
+            if (gameActive) {
+                return;
+            }
+            
+            isBettingPhase = true;
+            document.getElementById('multiplier-text').className = 'waiting';
+            document.getElementById('multiplier-text').textContent = `${nextGameTime}s`;
+            document.getElementById('game-status').textContent = 'Waiting for next round...';
+            
+            // Wait countdown
+            let countdown = nextGameTime;
+            const bettingTimer = setInterval(() => {
+                countdown--;
+                document.getElementById('multiplier-text').textContent = `${countdown}s`;
+                if (countdown <= 0) {
+                    clearInterval(bettingTimer);
+                    
+                    // --- Game Start ---
+                    isBettingPhase = false;
+                    crashPoint = calculateCrashMultiplier();
+                    currentMultiplier = 1.00;
+                    gameActive = true;
+                    document.getElementById('multiplier-text').className = 'running';
+                    document.getElementById('game-status').textContent = 'Plane is flying!';
+                    
+                    // Reset Bet Status for the new game (Only visually if user is logged in)
+                    document.querySelectorAll('.bet-card').forEach(card => {
+                        card.dataset.isCashedOut = 'false';
+                        updateBetButton(card.id.slice(-1));
+                    });
+
+                    // Start animation and multiplier update
+                    gameInterval = setInterval(gameTick, 100); 
+                }
+            }, 1000);
+        }
+
+        function gameTick() {
+            if (!gameActive) {
+                clearInterval(gameInterval);
+                return;
+            }
+
+            // Increase multiplier
+            currentMultiplier += 0.01; 
+            if (currentMultiplier >= 1.5) currentMultiplier += 0.005; // speed up
+            if (currentMultiplier >= 3.0) currentMultiplier += 0.002;
+            
+            currentMultiplier = parseFloat(currentMultiplier.toFixed(2));
+            document.getElementById('multiplier-text').textContent = `${currentMultiplier.toFixed(2)}X`;
+
+            // --- Auto Cash Out Check (Only for logged-in users) ---
+            if (currentUser) {
+                document.querySelectorAll('.bet-card').forEach(card => {
+                    const cardId = card.id.slice(-1);
+                    const betMode = card.dataset.mode;
+                    const autoTarget = parseFloat(document.getElementById(`auto-target-${cardId}`).value);
+                    const betAmount = parseFloat(card.dataset.bet);
+                    
+                    // Auto Cash Out only happens if a bet is placed and not yet cashed out
+                    if (betMode === 'auto' && betAmount > 0 && card.dataset.isCashedOut === 'false') {
+                        if (currentMultiplier >= autoTarget) {
+                            cashOut(cardId);
+                        }
+                    }
+                });
+            }
+
+
+            // --- Check for Crash ---
+            if (currentMultiplier >= crashPoint) {
+                endGame(crashPoint);
+                return;
+            }
+
+            // --- Plane Animation Update (Simplified) ---
+            const planeContainer = document.getElementById('plane-container');
+            if (currentMultiplier > 1.00) {
+                if (!planeContainer.classList.contains('flying')) {
+                     planeContainer.classList.add('flying');
+                     planeContainer.style.display = 'block'; // Ensure plane is visible when flying
+                }
+
+                // Simple position change based on multiplier
+                let percentage = Math.min(95, currentMultiplier * 5); 
+                let scale = Math.min(2.5, currentMultiplier * 0.5); 
+                
+                planeContainer.style.setProperty('--plane-x', `${percentage}%`);
+                planeContainer.style.setProperty('--plane-y', `-${percentage}%`); 
+                planeContainer.style.setProperty('--plane-scale', `${scale}`); 
+
+            }
+        }
+        
+        function endGame(crashMultiplier) {
+            gameActive = false;
+            isBettingPhase = false;
+            clearInterval(gameInterval);
+            
+            document.getElementById('multiplier-text').className = 'crashed';
+            document.getElementById('multiplier-text').textContent = `${crashMultiplier.toFixed(2)}X`;
+            document.getElementById('game-status').textContent = 'CRASHED! Next round soon.';
+
+            // Plane Reset
+            const planeContainer = document.getElementById('plane-container');
+            planeContainer.classList.remove('flying');
+            planeContainer.style.setProperty('--plane-x', `0%`);
+            planeContainer.style.setProperty('--plane-y', `0%`); 
+            planeContainer.style.setProperty('--plane-scale', `1`); 
+            planeContainer.style.display = 'none';
+
+            // Check for lost bets and update UI (Only for logged-in users)
+            if (currentUser) {
+                 document.querySelectorAll('.bet-card').forEach(card => {
+                      const cardId = card.id.slice(-1);
+                      // Only process if bet was placed and NOT cashed out
+                      if (parseFloat(card.dataset.bet) > 0 && card.dataset.isCashedOut === 'false') {
+                          // Bet is lost (balance was deducted in placeBet)
+                          alert(`Bet ${cardId}: Crashed at ${crashMultiplier.toFixed(2)}X. You lost ${parseFloat(card.dataset.bet).toFixed(2)} BDT.`);
+                      }
+                      // Clear bet for next round
+                      card.dataset.bet = 0;
+                      updateBetButton(cardId);
+                 });
+                 updateActiveBetsCount();
+            }
+
+            // নতুন ক্র্যাশ মাল্টিপ্লায়ার হিস্টোরিতে যোগ করা
+            multiplierHistory.push(crashMultiplier);
+            
+            // Local Storage এবং UI আপডেট
+            updateHistoryBar(); 
+            saveAppState(); 
+
+            // Start the next round loop
+            setTimeout(runGame, 3000); // 3 second delay before next betting phase
+        }
+
+
+        function placeBet(cardId) {
+            if (!currentUser) return alert('Error: Please login to place a bet.');
+            if (gameActive) return alert('Error: Game is already running. Please wait for the next round to place a bet.');
+            if (!isBettingPhase) return alert('Error: Betting phase is over. Wait for the next round.');
+
+            const betCard = document.getElementById(`bet-card-${cardId}`);
+            const betInput = document.getElementById(`bet-input-${cardId}`);
+            const betMode = betCard.dataset.mode;
+            
+            const amount = parseFloat(betInput.value);
+            const autoTarget = parseFloat(document.getElementById(`auto-target-${cardId}`).value);
+
+            if (isNaN(amount) || amount < MIN_BET_AMOUNT) {
+                return alert(`Error: Minimum bet is ${MIN_BET_AMOUNT.toFixed(2)} BDT.`);
+            }
+            if (amount > currentUser.balance) {
+                return alert('Error: Insufficient balance.');
+            }
+            if (betMode === 'auto' && (isNaN(autoTarget) || autoTarget < 1.01)) {
+                 return alert('Error: Auto cash out target must be 1.01X or higher.');
+            }
+
+            // Deduct balance and update state
+            currentUser.balance -= amount;
+            
+            // Store bet data in card's dataset
+            betCard.dataset.bet = amount;
+            betCard.dataset.target = betMode === 'auto' ? autoTarget : 0;
+            betCard.dataset.isCashedOut = 'false'; // Ensure it's false for a new bet
+            
+            // UI updates
+            updateBalanceDisplay();
+            updateBetButton(cardId, 'PLACED');
+            updateActiveBetsCount();
+            
+            saveAppState(); // Local Storage সেভ করা
+            alert(`Bet ${cardId} placed successfully: ${amount.toFixed(2)} BDT.`);
+        }
+
+        function cashOut(cardId) {
+            if (!gameActive) return alert('Error: Cannot cash out when the game is not active.');
+            const betCard = document.getElementById(`bet-card-${cardId}`);
+            
+            const betAmount = parseFloat(betCard.dataset.bet);
+            
+            if (betAmount === 0 || betCard.dataset.isCashedOut === 'true') {
+                 return alert('Error: No active bet or already cashed out on this card.');
+            }
+
+            // Calculate win amount
+            const winAmount = betAmount * currentMultiplier;
+            const netWin = winAmount - betAmount;
+
+            // Update user balance
+            currentUser.balance += winAmount;
+            betCard.dataset.isCashedOut = 'true';
+            betCard.dataset.bet = 0; // Clear bet for next round
+            
+            // UI updates
+            updateBalanceDisplay();
+            updateBetButton(cardId, 'CASHED_OUT', winAmount);
+            showWinningMessage(`+${netWin.toFixed(2)} BDT`);
+            updateActiveBetsCount();
+            
+            saveAppState(); // Local Storage সেভ করা
+            alert(`Cash Out Successful at ${currentMultiplier.toFixed(2)}X! Won ${winAmount.toFixed(2)} BDT.`);
+        }
+
+        // --- HELPER FUNCTIONS ---
+        
+        function setBetAmount(cardId, value) {
+            const input = document.getElementById(`bet-input-${cardId}`);
+            input.value = value;
+            updateBetButton(cardId);
+            saveAppState(); // ইনপুট চেঞ্জ হলে সেভ
+        }
+
+        function changeBetAmount(cardId, change) {
+            const input = document.getElementById(`bet-input-${cardId}`);
+            let currentValue = parseInt(input.value);
+            let newValue = currentValue + change;
+            if (newValue < MIN_BET_AMOUNT) newValue = MIN_BET_AMOUNT;
+            input.value = newValue;
+            updateBetButton(cardId);
+            saveAppState(); // ইনপুট চেঞ্জ হলে সেভ
+        }
+
+        function toggleBetTab(event, cardId) {
+             const tab = event.target.closest('.bet-tab');
+             if (!tab) return;
+             
+             const mode = tab.dataset.tab; // 'bet' or 'auto'
+             const betCard = document.getElementById(`bet-card-${cardId}`);
+             const autoSettings = document.getElementById(`auto-settings-${cardId}`);
+             const betTabs = betCard.querySelector('.bet-tabs');
+
+             betCard.dataset.mode = mode;
+
+             betTabs.querySelectorAll('.bet-tab').forEach(t => t.classList.remove('active'));
+             tab.classList.add('active');
+
+             if (mode === 'auto') {
+                 autoSettings.style.display = 'flex';
+             } else {
+                 autoSettings.style.display = 'none';
+             }
+             updateBetButton(cardId);
+             saveAppState(); // ট্যাব চেঞ্জ হলে সেভ
+        }
+
+        function updateBetButton(cardId, status = 'IDLE', winAmount = 0) {
+            const betCard = document.getElementById(`bet-card-${cardId}`);
+            const placeBtn = document.getElementById(`place-bet-btn-${cardId}`);
+            const cashoutBtn = document.getElementById(`cashout-btn-${cardId}`);
+            // ইনপুট ভ্যালু নিতে হবে
+            const amount = parseFloat(document.getElementById(`bet-input-${cardId}`).value || 0); 
+            const betMode = betCard.dataset.mode;
+            const activeBet = parseFloat(betCard.dataset.bet);
+
+            placeBtn.classList.remove('win');
+            placeBtn.style.display = 'block';
+            cashoutBtn.style.display = 'none';
+
+            if (status === 'CASHED_OUT') {
+                placeBtn.textContent = `Cashed Out ${winAmount.toFixed(2)} BDT`;
+                placeBtn.classList.add('win');
+            } else if (activeBet > 0 && betCard.dataset.isCashedOut === 'false') {
+                // Bet is active
+                placeBtn.style.display = 'none';
+                cashoutBtn.style.display = 'block';
+                cashoutBtn.textContent = `Cash Out ${(activeBet * currentMultiplier).toFixed(2)} BDT`;
+            } else if (status === 'PLACED') {
+                 placeBtn.textContent = (betMode === 'auto' ? 'Auto Bet Placed' : 'Bet Placed');
+                 placeBtn.style.backgroundColor = '#ffc107';
+                 placeBtn.style.color = 'black';
+            } else {
+                // Idle or Ready to bet
+                placeBtn.textContent = (betMode === 'auto' ? 'Auto Bet' : 'Bet') + ` ${amount.toFixed(2)} BDT`;
+                placeBtn.style.backgroundColor = '#008000';
+                placeBtn.style.color = 'white';
+            }
+        }
+
+        function updateActiveBetsCount() {
+            activeBetsCount = 0;
+            document.querySelectorAll('.bet-card').forEach(card => {
+                if (parseFloat(card.dataset.bet) > 0 && card.dataset.isCashedOut === 'false') activeBetsCount++;
+            });
+            document.getElementById('total-active-bets').textContent = `All Bets: ${activeBetsCount}`;
+        }
+        
+        // --- DEPOSIT/WITHDRAW LOGIC ---
+
+        function submitDepositRequest() {
+            if (!currentUser) return alert('Error: Please login.');
+            const amount = parseFloat(document.getElementById('deposit-amount-input').value);
+            const txid = document.getElementById('deposit-txid-input').value.trim();
+            const depositNumber = document.getElementById('deposit-number-display').textContent;
+
+            if (isNaN(amount) || amount < 100) return alert('Error: Minimum deposit is 100 BDT.');
+            if (txid.length < 5) return alert('Error: Please enter a valid Transaction ID (TxID).');
+
+            const request = {
+                id: Date.now(),
+                userId: currentUser.phone,
+                amount: amount,
+                txid: txid,
+                method: 'Bkash/Nagad',
+                number: depositNumber,
+                status: 'Pending',
+                timestamp: new Date().toLocaleString()
+            };
+            
+            depositRequests.unshift(request);
+            // Simulate instant deposit for user experience (Admin needs to approve in real app)
+            currentUser.balance += amount; 
+            
+            document.getElementById('deposit-amount-input').value = '';
+            document.getElementById('deposit-txid-input').value = '';
+
+            alert(`Deposit request for ${amount.toFixed(2)} BDT submitted successfully! (Simulated instant credit).`);
+            
+            saveAppState(); // Local Storage সেভ করা
+            updateBalanceDisplay();
+        }
+
+        function submitWithdrawRequest() {
+            if (!currentUser) return alert('Error: Please login.');
+            const method = document.getElementById('withdraw-method-select').value;
+            const accountNumber = document.getElementById('withdraw-account-number-input').value.trim();
+            const amount = parseFloat(document.getElementById('withdraw-amount-input').value);
+            const tpass = document.getElementById('withdraw-password-input').value.trim();
+
+            if (isNaN(amount) || amount < 500) return alert('Error: Minimum withdraw is 500 BDT.');
+            if (amount > currentUser.balance) return alert('Error: Insufficient balance.');
+            if (accountNumber.length < 11 || !/^\d+$/.test(accountNumber)) return alert('Error: Please enter a valid 11-digit account number.');
+            if (!currentUser.tpassword) return alert('Error: Please set your transaction password first from the My Account page.');
+            if (currentUser.tpassword !== tpass) return alert('Error: Transaction password is incorrect.');
+            
+            currentUser.balance -= amount; // Deduct balance immediately
+            
+            const request = {
+                id: Date.now(),
+                userId: currentUser.phone,
+                amount: amount,
+                method: method,
+                accountNumber: accountNumber,
+                status: 'Pending',
+                timestamp: new Date().toLocaleString()
+            };
+
+            withdrawRequests.unshift(request);
+            
+            document.getElementById('withdraw-account-number-input').value = '';
+            document.getElementById('withdraw-amount-input').value = '';
+            document.getElementById('withdraw-password-input').value = '';
+
+            alert(`Withdrawal request for ${amount.toFixed(2)} BDT submitted successfully! (Deducted from balance).`);
+            
+            saveAppState(); // Local Storage সেভ করা
+            updateBalanceDisplay();
+        }
+        
+        // --- ADMIN LOGIC ---
+
+        function adminLogin() {
+            const password = document.getElementById('admin-pass-input').value;
+            if (password === ADMIN_SECRET_PASSWORD) {
+                adminLoggedIn = true;
+                document.getElementById('admin-login').style.display = 'none';
+                document.getElementById('admin-dashboard').style.display = 'block';
+                document.getElementById('admin-pass-input').value = '';
+                alert('Admin login successful!');
+                // Initial render for the default tab (Users)
+                renderAdminUsers();
+                document.getElementById('admin-withdraw-no').value = savedWithdrawNumber;
+            } else {
+                alert('Error: Incorrect Admin Password.');
+            }
+        }
+        
+        function adminLogout() {
+            adminLoggedIn = false;
+            document.getElementById('admin-login').style.display = 'block';
+            document.getElementById('admin-dashboard').style.display = 'none';
+            alert('Admin logged out.');
+        }
+
+        function saveAdminSettings() {
+            if (!adminLoggedIn) return alert('Error: Admin not logged in.');
+            const newNumber = document.getElementById('admin-withdraw-no').value.trim();
+            if (newNumber.length < 5) return alert('Error: Invalid deposit/withdraw number.');
+            
+            savedWithdrawNumber = newNumber;
+            document.getElementById('deposit-number-display').textContent = savedWithdrawNumber;
+            
+            saveAppState(); // Local Storage সেভ করা
+            alert('Admin settings saved successfully!');
+        }
+        
+        // Admin Data Rendering (Simplified for Tab System)
+
+        function renderAdminUsers() {
+            const list = document.getElementById('admin-users-list');
+            list.innerHTML = '';
+            const userPhones = Object.keys(allUsers);
+            if (userPhones.length === 0) {
+                 list.innerHTML = '<p style="color: #888;">No users registered yet.</p>';
+                 return;
+            }
+            
+            userPhones.forEach(phone => {
+                const user = allUsers[phone];
+                const card = document.createElement('div');
+                card.className = 'admin-data-card user-card';
+                card.innerHTML = `
+                    <p><strong>Name:</strong> ${user.name}</p>
+                    <p><strong>Phone:</strong> ${phone}</p>
+                    <p><strong>Balance:</strong> <span style="color: #00ff00;">${user.balance.toFixed(2)} BDT</span></p>
+                `;
+                list.appendChild(card);
+            });
+        }
+        
+        function renderAdminDeposits() {
+            const list = document.getElementById('admin-deposit-requests');
+            list.innerHTML = '';
+            if (depositRequests.length === 0) {
+                 list.innerHTML = '<p style="color: #888;">No deposit requests found.</p>';
+                 return;
+            }
+            
+            depositRequests.forEach(req => {
+                const card = document.createElement('div');
+                card.className = `admin-data-card deposit-card`;
+                card.innerHTML = `
+                    <p><strong>ID:</strong> ${req.id}</p>
+                    <p><strong>User:</strong> ${req.userId}</p>
+                    <p><strong>Amount:</strong> <span style="color: #00ff00;">${req.amount.toFixed(2)} BDT</span></p>
+                    <p><strong>TxID:</strong> ${req.txid}</p>
+                    <p><strong>Status:</strong> ${req.status}</p>
+                    <p style="font-size: 11px; color: #555;">${req.timestamp}</p>
+                    `;
+                list.appendChild(card);
+            });
+        }
+        
+        function renderAdminWithdraws() {
+            const list = document.getElementById('admin-withdraw-requests');
+            list.innerHTML = '';
+            if (withdrawRequests.length === 0) {
+                 list.innerHTML = '<p style="color: #888;">No withdraw requests found.</p>';
+                 return;
+            }
+            
+            withdrawRequests.forEach(req => {
+                const card = document.createElement('div');
+                card.className = `admin-data-card withdraw-card`;
+                card.innerHTML = `
+                    <p><strong>ID:</strong> ${req.id}</p>
+                    <p><strong>User:</strong> ${req.userId}</p>
+                    <p><strong>Amount:</strong> <span style="color: #ff0000;">${req.amount.toFixed(2)} BDT</span></p>
+                    <p><strong>Method:</strong> ${req.method}</p>
+                    <p><strong>Account:</strong> ${req.accountNumber}</p>
+                    <p><strong>Status:</strong> ${req.status}</p>
+                    <p style="font-size: 11px; color: #555;">${req.timestamp}</p>
+                    `;
+                list.appendChild(card);
+            });
+        }
+
+
+        // --- নতুন কোড: বেট কার্ডের স্টেট লোড করার ফাংশন ---
+        function loadBetCardState(cardId) {
+            const savedStateJSON = localStorage.getItem(`betCard${cardId}State`);
+            if (!savedStateJSON) return;
+            
+            const savedState = JSON.parse(savedStateJSON);
+
+            const betCard = document.getElementById(`bet-card-${cardId}`);
+            const betInput = document.getElementById(`bet-input-${cardId}`);
+            const autoTargetInput = document.getElementById(`auto-target-${cardId}`);
+
+            // Set Data attributes (important for bet placement/cashout logic)
+            betCard.dataset.mode = savedState.mode;
+            // Note: Data-bet will be 0 on reload if the app crashed mid-game, as it's not saved until placed. 
+            // Only save non-active bet state (betInput, target, mode). 
+            betCard.dataset.bet = 0; // Active bet must be 0 on fresh load
+            betCard.dataset.isCashedOut = 'false';
+
+            // Update input fields
+            betInput.value = savedState.betInput.toFixed(0); 
+            autoTargetInput.value = savedState.target.toFixed(2);
+            
+            // Update UI (tabs and buttons)
+            // 1. Tabs
+            const tabs = betCard.querySelectorAll('.bet-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            betCard.querySelector(`.bet-tab[data-tab="${savedState.mode}"]`)?.classList.add('active');
+            
+            // 2. Auto Settings Visibility
+            const autoSettings = document.getElementById(`auto-settings-${cardId}`);
+            autoSettings.style.display = savedState.mode === 'auto' ? 'flex' : 'none';
+
+            // 3. Button Text/State
+            updateBetButton(cardId, 'IDLE'); 
+        }
+
+        // *** ইনিশিয়ালাইজেশন লজিক ***
+        
+        function hideSplashScreen() {
+            const appContainer = document.getElementById('app-container');
+            const splashScreen = document.getElementById('splash-screen');
+            
+            splashScreen.style.opacity = '0';
+            appContainer.style.opacity = '1';
+            
+            setTimeout(() => {
+                splashScreen.style.display = 'none';
+
+                if (currentUser) {
+                    startApp(); // ইউজার থাকলে অ্যাপ স্টেট লোড করো
+                } else {
+                    showPartition('login');
+                    toggleLoginMode('login'); 
+                }
+            }, 500); 
+        }
+
+        function startApp() {
+            document.getElementById('top-header').style.display = 'flex'; // নিশ্চিত করা হলো যে লগইনের পর হেডার দেখা যাবে
+            // 1. প্রোফাইল ও ব্যালেন্স আপডেট
+            updateUserInfo(); 
+            updateBalanceDisplay();
+            // 2. হিস্টোরি বার আপডেট
+            updateHistoryBar(); 
+            // 3. এডমিন সেটিং লোড (ডিপোজিট নাম্বার)
+            document.getElementById('deposit-number-display').textContent = savedWithdrawNumber;
+            
+            // 4. বেট কার্ডের স্টেট লোড করা
+            loadBetCardState(1);
+            loadBetCardState(2);
+            updateActiveBetsCount();
+
+            // 5. সর্বশেষ পার্টিশন লোড করা (স্টেট রিজুম)
+            const lastPartition = localStorage.getItem('lastPartition') || 'game-partition';
+            const partitionId = lastPartition.replace('-partition', '');
+            showPartition(partitionId);
+
+            // 6. গেম লজিক এখন initializeApp-এ শুরু করা হয়েছে এবং অবিরাম চলছে
+        }
+
+        function initializeApp() {
+            // প্লেন কন্টেইনারকে ইনিশিয়াল পজিশনে রাখা
+            document.getElementById('plane-container').style.transform = 'translate(5%, 95%) scale(1)';
+            
+            // নতুন: অ্যাপ লোড হওয়ার সাথে সাথেই গেম লুপ শুরু করা হবে (ইউজার ছাড়াই)
+            runGame(); 
+
+            setTimeout(hideSplashScreen, 1000); 
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
